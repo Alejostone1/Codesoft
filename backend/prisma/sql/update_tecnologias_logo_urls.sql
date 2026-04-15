@@ -1,0 +1,17 @@
+UPDATE tecnologias SET logo_url = 'icons/react/react-original.svg' WHERE nombre = 'React';
+UPDATE tecnologias SET logo_url = 'icons/nextjs/nextjs-original.svg' WHERE nombre = 'Next.js';
+UPDATE tecnologias SET logo_url = 'icons/typescript/typescript-original.svg' WHERE nombre = 'TypeScript';
+UPDATE tecnologias SET logo_url = 'icons/tailwindcss/tailwindcss-original.svg' WHERE nombre = 'Tailwind CSS';
+UPDATE tecnologias SET logo_url = 'icons/nodejs/nodejs-original.svg' WHERE nombre = 'Node.js';
+UPDATE tecnologias SET logo_url = 'icons/express/express-original.svg' WHERE nombre = 'Express';
+UPDATE tecnologias SET logo_url = 'icons/python/python-original.svg' WHERE nombre = 'Python';
+UPDATE tecnologias SET logo_url = 'icons/mysql/mysql-original.svg' WHERE nombre = 'MySQL';
+UPDATE tecnologias SET logo_url = 'icons/postgresql/postgresql-original.svg' WHERE nombre = 'PostgreSQL';
+UPDATE tecnologias SET logo_url = 'icons/mongodb/mongodb-original.svg' WHERE nombre = 'MongoDB';
+UPDATE tecnologias SET logo_url = 'icons/firebase/firebase-plain.svg' WHERE nombre = 'Firebase';
+UPDATE tecnologias SET logo_url = 'icons/docker/docker-original.svg' WHERE nombre = 'Docker';
+UPDATE tecnologias SET logo_url = 'icons/git/git-original.svg' WHERE nombre = 'Git';
+UPDATE tecnologias SET logo_url = 'icons/figma/figma-original.svg' WHERE nombre = 'Figma';
+UPDATE tecnologias SET logo_url = 'icons/amazonwebservices/amazonwebservices-original-wordmark.svg' WHERE nombre = 'AWS';
+UPDATE tecnologias SET logo_url = 'icons/react/react-original.svg' WHERE nombre = 'React Native';
+UPDATE tecnologias SET logo_url = 'icons/flutter/flutter-original.svg' WHERE nombre = 'Flutter';

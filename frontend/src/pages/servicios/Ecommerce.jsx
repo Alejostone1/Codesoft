@@ -1,0 +1,322 @@
+// ============================================
+// PÁGINA: Tiendas en Línea (E-commerce)
+// ============================================
+// Página individual del servicio de E-commerce
+
+import { useState, useEffect } from 'react'
+import { motion } from 'framer-motion'
+import { useInView } from 'react-intersection-observer'
+import { FiShoppingCart, FiCreditCard, FiPackage, FiCheckCircle, FiArrowRight, FiMonitor, FiShield, FiTrendingUp } from 'react-icons/fi'
+import { Link } from 'react-router-dom'
+import { publicService } from '../../services/api/publicService'
+
+const Ecommerce = () => {
+  const [serviceData, setServiceData] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const fetchServiceData = async () => {
+      try {
+        setLoading(true)
+        const servicesResponse = await publicService.getServices({ slug: 'ecommerce' })
+        const service = servicesResponse.data.find(s => s.slug === 'ecommerce')
+        setServiceData(service)
+      } catch (error) {
+        console.error('Error fetching service data:', error)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchServiceData()
+  }, [])
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1
+      }
+    }
+  }
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 30 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.6 }
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-950 text-white pt-24">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center py-20">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-500 mx-auto mb-4"></div>
+            <p className="text-gray-400">Cargando información del servicio...</p>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  const ecommerceServices = [
+    {
+      title: 'Carrito de Compras',
+      description: 'Sistema de carrito intuitivo y funcional.',
+      icon: <FiShoppingCart className="w-6 h-6" />,
+      features: ['Add to cart', 'Wishlist', 'Quantity control', 'Session persistence']
+    },
+    {
+      title: 'Pasarelas de Pago',
+      description: 'Integración con múltiples métodos de pago.',
+      icon: <FiCreditCard className="w-6 h-6" />,
+      features: ['PSE', 'Wompi', 'Tarjetas crédito/débito', 'Cryptocurrency']
+    },
+    {
+      title: 'Panel Administrativo',
+      description: 'Gestión completa de tu tienda online.',
+      icon: <FiMonitor className="w-6 h-6" />,
+      features: ['Gestión de productos', 'Órdenes', 'Clientes', 'Reportes']
+    },
+    {
+      title: 'Gestión de Inventario',
+      description: 'Control automático de stock y productos.',
+      icon: <FiPackage className="w-6 h-6" />,
+      features: ['Stock tracking', 'Variants', 'Categories', 'Bulk upload']
+    },
+    {
+      title: 'Seguridad y Compliance',
+      description: 'Protección de datos y transacciones seguras.',
+      icon: <FiShield className="w-6 h-6" />,
+      features: ['SSL certificates', 'PCI compliance', 'Data encryption', 'Fraud detection']
+    },
+    {
+      title: 'Analytics y SEO',
+      description: 'Optimización para motores de búsqueda.',
+      icon: <FiTrendingUp className="w-6 h-6" />,
+      features: ['Google Analytics', 'SEO optimization', 'Conversion tracking', 'A/B testing']
+    }
+  ]
+
+  return (
+    <div className="min-h-screen bg-gray-950 text-white">
+      {/* Hero Section */}
+      <motion.section
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.8 }}
+        className="pt-24 pb-16 px-4 sm:px-6 lg:px-8"
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-16">
+            <motion.div
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+              className="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-r from-green-500 to-green-600 rounded-2xl mb-6"
+            >
+              <FiShoppingCart className="w-10 h-10 text-white" />
+            </motion.div>
+            
+            <motion.h1
+              initial={{ y: 30, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.3 }}
+              className="text-5xl font-bold mb-6 bg-gradient-to-r from-green-400 to-emerald-400 bg-clip-text text-transparent"
+            >
+              Tiendas en Línea
+            </motion.h1>
+            
+            <motion.p
+              initial={{ y: 30, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.4 }}
+              className="text-xl text-gray-300 max-w-3xl mx-auto mb-8"
+            >
+              {serviceData?.description || 'E-commerce con carrito, pasarela de pagos (PSE, Wompi) y panel administrativo.'}
+            </motion.p>
+
+            {serviceData?.price_from && (
+              <motion.div
+                initial={{ y: 30, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 0.6, delay: 0.5 }}
+                className="text-center mb-8"
+              >
+                <div className="inline-flex items-center gap-4 px-6 py-3 bg-green-500/10 border border-green-400/40 rounded-lg">
+                  <span className="text-green-400 font-semibold">Desde:</span>
+                  <span className="text-2xl font-bold text-white">
+                    ${new Intl.NumberFormat('es-CO').format(serviceData.price_from)}
+                  </span>
+                  <span className="text-gray-400">COP</span>
+                </div>
+                <div className="text-sm text-gray-400 mt-2">
+                  Duración estimada: {serviceData.duration_est || '4-10 semanas'}
+                </div>
+              </motion.div>
+            )}
+
+            <motion.div
+              initial={{ y: 30, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.6, delay: 0.6 }}
+              className="flex flex-col sm:flex-row gap-4 justify-center"
+            >
+              <Link
+                to="/contacto"
+                className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-green-600 to-emerald-500 hover:from-green-500 hover:to-emerald-400 text-white rounded-lg transition-all duration-300 transform hover:scale-105"
+              >
+                Solicitar Cotización
+                <FiArrowRight size={16} />
+              </Link>
+              <Link
+                to="/servicios"
+                className="inline-flex items-center gap-2 px-8 py-3 border border-white/20 text-white hover:bg-white/10 rounded-lg transition-all duration-300"
+              >
+                Ver Otros Servicios
+              </Link>
+            </motion.div>
+          </div>
+        </div>
+      </motion.section>
+
+      {/* E-commerce Services Grid */}
+      <motion.section
+        variants={containerVariants}
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true }}
+        className="py-16 px-4 sm:px-6 lg:px-8"
+      >
+        <div className="max-w-7xl mx-auto">
+          <motion.div
+            variants={itemVariants}
+            className="text-center mb-12"
+          >
+            <h2 className="text-3xl font-bold text-white mb-4">Características E-commerce</h2>
+            <p className="text-gray-400 max-w-2xl mx-auto">
+              Tiendas online completas con todas las funcionalidades que necesitas.
+            </p>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {ecommerceServices.map((service, index) => (
+              <motion.div
+                key={index}
+                variants={itemVariants}
+                className="bg-gray-900/50 backdrop-blur-sm rounded-xl p-6 border border-gray-800 hover:border-green-500/50 transition-all duration-300 group"
+              >
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="p-3 bg-green-500/20 rounded-lg text-green-400 group-hover:bg-green-500/30 transition-colors">
+                    {service.icon}
+                  </div>
+                  <h3 className="text-xl font-semibold text-white group-hover:text-green-400 transition-colors">
+                    {service.title}
+                  </h3>
+                </div>
+                
+                <p className="text-gray-400 mb-4">
+                  {service.description}
+                </p>
+                
+                <ul className="space-y-2">
+                  {service.features.map((feature, featureIndex) => (
+                    <li key={featureIndex} className="flex items-center gap-2 text-sm text-gray-300">
+                      <FiCheckCircle className="w-4 h-4 text-green-400 flex-shrink-0" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </motion.section>
+
+      {/* Payment Methods */}
+      <motion.section
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.8 }}
+        className="py-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-green-900/20 to-emerald-900/20"
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-bold text-white mb-4">Métodos de Pago Integrados</h2>
+            <p className="text-gray-400 max-w-2xl mx-auto">
+              Acepta múltiples formas de pago para mayor comodidad.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {[
+              'PSE', 'Wompi', 'Visa', 'MasterCard',
+              'American Express', 'Nequi', 'Daviplata', 'Bitcoin',
+              'PayPal', 'Stripe', 'Mercado Pago', 'PayU'
+            ].map((payment, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, scale: 0.8 }}
+                whileInView={{ opacity: 1, scale: 1 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.4, delay: index * 0.05 }}
+                className="bg-gray-900/50 backdrop-blur-sm rounded-lg p-4 border border-gray-800 text-center hover:border-green-500/50 transition-all duration-300"
+              >
+                <div className="text-green-400 font-semibold">{payment}</div>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </motion.section>
+
+      {/* CTA Section */}
+      <motion.section
+        initial={{ opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: 0.8 }}
+        className="py-16 px-4 sm:px-6 lg:px-8"
+      >
+        <div className="max-w-4xl mx-auto text-center">
+          <motion.div
+            initial={{ scale: 0.9, opacity: 0 }}
+            whileInView={{ scale: 1, opacity: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6 }}
+            className="bg-gradient-to-r from-green-600 to-emerald-500 rounded-2xl p-12"
+          >
+            <h2 className="text-3xl font-bold text-white mb-4">
+              ¿Lista para vender online?
+            </h2>
+            <p className="text-green-100 mb-8 max-w-2xl mx-auto">
+              Creamos tiendas online profesionales con carrito, pasarelas de pago 
+              y panel administrativo completo.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <Link
+                to="/contacto"
+                className="inline-flex items-center gap-2 px-8 py-3 bg-white text-green-600 hover:bg-gray-100 rounded-lg transition-all duration-300 transform hover:scale-105"
+              >
+                Iniciar Tienda Online
+                <FiArrowRight size={16} />
+              </Link>
+              <Link
+                to="/servicios"
+                className="inline-flex items-center gap-2 px-8 py-3 bg-white/20 text-white hover:bg-white/30 rounded-lg transition-all duration-300"
+              >
+                Ver Todos los Servicios
+              </Link>
+            </div>
+          </motion.div>
+        </div>
+      </motion.section>
+    </div>
+  )
+}
+
+export default Ecommerce

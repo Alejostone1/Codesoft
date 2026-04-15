@@ -1,0 +1,505 @@
+generator client {
+  provider        = "prisma-client-js"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["fullTextIndex"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model actualizaciones_proyecto {
+  id                Int                           @id @default(autoincrement())
+  proyecto_id       Int
+  admin_id          Int?
+  titulo            String                        @db.VarChar(200)
+  descripcion       String                        @db.Text
+  tipo              actualizaciones_proyecto_tipo @default(avance)
+  nuevo_avance      Int?                          @db.TinyInt
+  visible_cliente   Boolean                       @default(true)
+  creado_en         DateTime                      @default(now()) @db.Timestamp(0)
+  administradores   administradores?              @relation(fields: [admin_id], references: [id], onUpdate: NoAction, map: "fk_actualizacion_admin")
+  proyectos_cliente proyectos_cliente             @relation(fields: [proyecto_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_actualizacion_proyecto")
+
+  @@index([admin_id], map: "fk_actualizacion_admin")
+  @@index([proyecto_id, creado_en], map: "idx_actualizacion_proy")
+}
+
+model administradores {
+  id                       Int                        @id @default(autoincrement())
+  nombre_usuario           String                     @unique(map: "uq_admin_usuario") @db.VarChar(50)
+  correo                   String                     @unique(map: "uq_admin_correo") @db.VarChar(100)
+  contrasena_hash          String                     @db.VarChar(255)
+  nombre_completo          String                     @db.VarChar(100)
+  cargo                    String?                    @db.VarChar(80)
+  rol                      administradores_rol        @default(admin)
+  es_activo                Boolean                    @default(true)
+  ultimo_acceso            DateTime?                  @db.Timestamp(0)
+  creado_en                DateTime                   @default(now()) @db.Timestamp(0)
+  actualizaciones_proyecto actualizaciones_proyecto[]
+  cotizaciones             cotizaciones[]
+  entradas_blog            entradas_blog[]
+  proyectos_cliente        proyectos_cliente[]
+  registros_actividad      registros_actividad[]
+  tickets_soporte          tickets_soporte[]
+}
+
+model clientes {
+  id                  Int                   @id @default(autoincrement())
+  nombre_completo     String                @db.VarChar(120)
+  nombre_empresa      String?               @db.VarChar(120)
+  nit_cedula          String?               @unique(map: "uq_cliente_nit") @db.VarChar(20)
+  correo              String                @unique(map: "uq_cliente_correo") @db.VarChar(100)
+  contrasena_hash     String                @db.VarChar(255)
+  telefono            String?               @db.VarChar(20)
+  ciudad              String?               @default("Pereira") @db.VarChar(60)
+  sector_empresa      String?               @db.VarChar(80)
+  es_activo           Boolean               @default(true)
+  correo_verificado   Boolean               @default(false)
+  creado_en           DateTime              @default(now()) @db.Timestamp(0)
+  cotizaciones        cotizaciones[]
+  proyectos           proyectos[]
+  proyectos_cliente   proyectos_cliente[]
+  registros_actividad registros_actividad[]
+  tickets_soporte     tickets_soporte[]
+}
+
+model configuracion_sitio {
+  id          Int                      @id @default(autoincrement())
+  clave       String                   @unique(map: "uq_clave") @db.VarChar(80)
+  valor       String?                  @db.Text
+  tipo        configuracion_sitio_tipo @default(texto)
+  categoria   String                   @default("general") @db.VarChar(40)
+  descripcion String?                  @db.VarChar(200)
+
+  @@index([categoria], map: "idx_categoria")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model cotizaciones {
+  id                   Int                  @id @default(autoincrement())
+  numero_cotizacion    String               @unique(map: "uq_numero_cotizacion") @db.VarChar(20)
+  cliente_id           Int?
+  nombre_solicitante   String               @db.VarChar(120)
+  correo_solicitante   String               @db.VarChar(100)
+  telefono_solicitante String?              @db.VarChar(20)
+  empresa_solicitante  String?              @db.VarChar(120)
+  descripcion          String               @db.Text
+  tipo_servicio        String?              @db.VarChar(80)
+  subtotal             Decimal              @default(0.00) @db.Decimal(14, 2)
+  descuento_pct        Decimal              @default(0.00) @db.Decimal(5, 2)
+  total                Decimal              @default(0.00) @db.Decimal(14, 2)
+  estado               cotizaciones_estado  @default(recibida)
+  validez_dias         Int                  @default(30)
+  notas                String?              @db.Text
+  admin_id             Int?
+  creado_en            DateTime             @default(now()) @db.Timestamp(0)
+  enviada_en           DateTime?            @db.Timestamp(0)
+  administradores      administradores?     @relation(fields: [admin_id], references: [id], onUpdate: NoAction, map: "fk_cotizacion_admin")
+  clientes             clientes?            @relation(fields: [cliente_id], references: [id], onUpdate: NoAction, map: "fk_cotizacion_cliente")
+  detalle_cotizacion   detalle_cotizacion[]
+  proyectos_cliente    proyectos_cliente[]
+
+  @@index([admin_id], map: "fk_cotizacion_admin")
+  @@index([cliente_id], map: "idx_cotizacion_cliente")
+  @@index([estado], map: "idx_cotizacion_estado")
+}
+
+model detalle_cotizacion {
+  id              Int          @id @default(autoincrement())
+  cotizacion_id   Int
+  descripcion     String       @db.VarChar(300)
+  cantidad        Int          @default(1)
+  precio_unitario Decimal      @db.Decimal(14, 2)
+  subtotal        Decimal      @db.Decimal(14, 2)
+  unidad          String?      @default("unidad") @db.VarChar(30)
+  orden           Int          @default(0)
+  cotizaciones    cotizaciones @relation(fields: [cotizacion_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_detalle_cotizacion")
+
+  @@index([cotizacion_id], map: "idx_detalle_cotizacion")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model entradas_blog {
+  id              Int                  @id @default(autoincrement())
+  slug            String               @unique(map: "uq_blog_slug") @db.VarChar(160)
+  titulo          String               @db.VarChar(200)
+  contenido       String               @db.LongText
+  resumen         String?              @db.VarChar(400)
+  categoria       String?              @default("General") @db.VarChar(80)
+  etiquetas       String?              @db.Text
+  tiempo_lectura  Int?
+  visitas         Int                  @default(0)
+  admin_id        Int?
+  estado          entradas_blog_estado @default(borrador)
+  publicado_en    DateTime?            @db.Timestamp(0)
+  creado_en       DateTime             @default(now()) @db.Timestamp(0)
+  administradores administradores?     @relation(fields: [admin_id], references: [id], onUpdate: NoAction, map: "fk_blog_autor")
+
+  @@index([admin_id], map: "fk_blog_autor")
+  @@index([estado, publicado_en], map: "idx_blog_estado")
+  @@fulltext([titulo, resumen], map: "ft_blog")
+}
+
+model intentos_login {
+  id           Int                         @id @default(autoincrement())
+  correo       String                      @db.VarChar(100)
+  tipo_usuario intentos_login_tipo_usuario @default(cliente)
+  ip_address   String?                     @db.VarChar(45)
+  exitoso      Boolean                     @default(false)
+  razon_fallo  String?                     @db.VarChar(100)
+  creado_en    DateTime                    @default(now()) @db.Timestamp(0)
+
+  @@index([correo, creado_en], map: "idx_login_correo")
+  @@index([ip_address, creado_en], map: "idx_login_ip")
+}
+
+model mensajes_contacto {
+  id                Int                                  @id @default(autoincrement())
+  nombre_contacto   String                               @db.VarChar(120)
+  nombre_empresa    String?                              @db.VarChar(120)
+  correo            String                               @db.VarChar(100)
+  telefono          String?                              @db.VarChar(20)
+  asunto            String                               @db.VarChar(200)
+  mensaje           String                               @db.Text
+  tipo_servicio     String?                              @default("otro") @db.VarChar(80)
+  presupuesto_aprox mensajes_contacto_presupuesto_aprox? @default(sin_definir)
+  estado            mensajes_contacto_estado             @default(nuevo)
+  notas_admin       String?                              @db.Text
+  es_spam           Boolean                              @default(false)
+  creado_en         DateTime                             @default(now()) @db.Timestamp(0)
+
+  @@index([estado, creado_en], map: "idx_contacto_estado")
+  @@index([es_spam], map: "idx_contacto_spam")
+}
+
+model paginas_estaticas {
+  id               Int      @id @default(autoincrement())
+  slug             String   @unique(map: "uq_pagina_slug") @db.VarChar(100)
+  titulo           String   @db.VarChar(200)
+  contenido        String   @db.LongText
+  meta_descripcion String?  @db.VarChar(300)
+  es_activo        Boolean  @default(true)
+  actualizado_en   DateTime @default(now()) @db.Timestamp(0)
+}
+
+model preguntas_frecuentes {
+  id        Int      @id @default(autoincrement())
+  pregunta  String   @db.VarChar(300)
+  respuesta String   @db.Text
+  categoria String?  @default("General") @db.VarChar(80)
+  orden     Int      @default(0)
+  es_activo Boolean  @default(true)
+  creado_en DateTime @default(now()) @db.Timestamp(0)
+
+  @@index([categoria, orden], map: "idx_faq_categoria")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model proyectos {
+  id             Int           @id @default(autoincrement())
+  slug           String        @unique(map: "uq_proyecto_slug") @db.VarChar(120)
+  titulo         String        @db.VarChar(120)
+  descripcion    String        @db.Text
+  cliente_nombre String?       @db.VarChar(120)
+  sector_cliente String?       @db.VarChar(80)
+  ciudad_cliente String?       @default("Pereira") @db.VarChar(60)
+  tecnologias    String?       @db.Text
+  duracion       String?       @db.VarChar(60)
+  resultados     String?       @db.Text
+  url_proyecto   String?       @db.VarChar(255)
+  anio           Int?          @db.Year
+  servicio_id    Int?
+  cliente_id     Int?
+  orden          Int           @default(0)
+  es_destacado   Boolean       @default(true)
+  es_activo      Boolean       @default(true)
+  creado_en      DateTime      @default(now()) @db.Timestamp(0)
+  clientes       clientes?     @relation(fields: [cliente_id], references: [id], onUpdate: NoAction, map: "fk_proyecto_cliente")
+  servicios      servicios?    @relation(fields: [servicio_id], references: [id], onUpdate: NoAction, map: "fk_proyecto_servicio")
+  testimonios    testimonios[]
+
+  @@index([cliente_id], map: "fk_proyecto_cliente")
+  @@index([servicio_id], map: "idx_proyecto_servicio")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model proyectos_cliente {
+  id                       Int                        @id @default(autoincrement())
+  cliente_id               Int
+  titulo                   String                     @db.VarChar(200)
+  descripcion              String?                    @db.Text
+  servicio_id              Int?
+  cotizacion_id            Int?
+  admin_responsable_id     Int?
+  estado                   proyectos_cliente_estado   @default(en_cotizacion)
+  avance                   Int                        @default(0) @db.TinyInt
+  fecha_inicio             DateTime?                  @db.Date
+  fecha_entrega_est        DateTime?                  @db.Date
+  fecha_entrega_real       DateTime?                  @db.Date
+  valor_contrato           Decimal?                   @db.Decimal(14, 2)
+  tecnologias              String?                    @db.Text
+  url_produccion           String?                    @db.VarChar(255)
+  notas_privadas           String?                    @db.Text
+  creado_en                DateTime                   @default(now()) @db.Timestamp(0)
+  actualizado_en           DateTime                   @default(now()) @db.Timestamp(0)
+  actualizaciones_proyecto actualizaciones_proyecto[]
+  administradores          administradores?           @relation(fields: [admin_responsable_id], references: [id], onUpdate: NoAction, map: "fk_proycliente_admin")
+  clientes                 clientes                   @relation(fields: [cliente_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_proycliente_cliente")
+  cotizaciones             cotizaciones?              @relation(fields: [cotizacion_id], references: [id], onUpdate: NoAction, map: "fk_proycliente_cotizacion")
+  servicios                servicios?                 @relation(fields: [servicio_id], references: [id], onUpdate: NoAction, map: "fk_proycliente_servicio")
+  tickets_soporte          tickets_soporte[]
+
+  @@index([admin_responsable_id], map: "fk_proycliente_admin")
+  @@index([cotizacion_id], map: "fk_proycliente_cotizacion")
+  @@index([servicio_id], map: "fk_proycliente_servicio")
+  @@index([cliente_id], map: "idx_proycliente_cliente")
+  @@index([estado], map: "idx_proycliente_estado")
+}
+
+model recuperacion_contrasena {
+  id           Int                                  @id @default(autoincrement())
+  correo       String                               @db.VarChar(100)
+  tipo_usuario recuperacion_contrasena_tipo_usuario @default(cliente)
+  token        String                               @unique(map: "uq_token") @db.VarChar(100)
+  expira_en    DateTime                             @db.Timestamp(0)
+  usado        Boolean                              @default(false)
+  creado_en    DateTime                             @default(now()) @db.Timestamp(0)
+
+  @@index([correo], map: "idx_correo")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model registros_actividad {
+  id              Int                              @id @default(autoincrement())
+  admin_id        Int?
+  cliente_id      Int?
+  tipo_usuario    registros_actividad_tipo_usuario @default(admin)
+  accion          String                           @db.VarChar(80)
+  tabla           String?                          @db.VarChar(60)
+  registro_id     Int?
+  descripcion     String?                          @db.VarChar(300)
+  ip_address      String?                          @db.VarChar(45)
+  creado_en       DateTime                         @default(now()) @db.Timestamp(0)
+  administradores administradores?                 @relation(fields: [admin_id], references: [id], onUpdate: NoAction, map: "fk_log_admin")
+  clientes        clientes?                        @relation(fields: [cliente_id], references: [id], onUpdate: NoAction, map: "fk_log_cliente")
+
+  @@index([cliente_id], map: "fk_log_cliente")
+  @@index([accion, creado_en], map: "idx_log_accion")
+  @@index([admin_id, creado_en], map: "idx_log_admin")
+}
+
+model respuestas_ticket {
+  id              Int                          @id @default(autoincrement())
+  ticket_id       Int
+  autor_tipo      respuestas_ticket_autor_tipo
+  autor_id        Int
+  mensaje         String                       @db.Text
+  es_nota_interna Boolean                      @default(false)
+  creado_en       DateTime                     @default(now()) @db.Timestamp(0)
+  tickets_soporte tickets_soporte              @relation(fields: [ticket_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_respuesta_ticket")
+
+  @@index([ticket_id, creado_en], map: "idx_respuesta_ticket")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model servicios {
+  id                Int                 @id @default(autoincrement())
+  slug              String              @unique(map: "uq_servicio_slug") @db.VarChar(100)
+  titulo            String              @db.VarChar(120)
+  descripcion       String              @db.Text
+  precio_desde      Decimal?            @db.Decimal(12, 2)
+  duracion_est      String?             @db.VarChar(60)
+  orden             Int                 @default(0)
+  es_destacado      Boolean             @default(false)
+  es_activo         Boolean             @default(true)
+  creado_en         DateTime            @default(now()) @db.Timestamp(0)
+  proyectos         proyectos[]
+  proyectos_cliente proyectos_cliente[]
+
+  @@index([orden, es_activo], map: "idx_servicio_orden")
+}
+
+model suscripciones_newsletter {
+  id          Int      @id @default(autoincrement())
+  correo      String   @unique(map: "uq_suscripcion_correo") @db.VarChar(100)
+  nombre      String?  @db.VarChar(120)
+  origen      String?  @default("sitio_web") @db.VarChar(60)
+  es_activo   Boolean  @default(true)
+  token_baja  String?  @db.VarChar(100)
+  suscrito_en DateTime @default(now()) @db.Timestamp(0)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model tecnologias {
+  id        Int                   @id @default(autoincrement())
+  nombre    String                @unique(map: "uq_tech_nombre") @db.VarChar(60)
+  categoria tecnologias_categoria
+  nivel     Int                   @default(5) @db.TinyInt
+  orden     Int                   @default(0)
+  es_activo Boolean               @default(true)
+  logo_url  String?               @db.VarChar(255)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model testimonios {
+  id             Int        @id @default(autoincrement())
+  nombre_cliente String     @db.VarChar(120)
+  empresa        String     @db.VarChar(120)
+  cargo          String?    @db.VarChar(100)
+  ciudad         String?    @default("Pereira") @db.VarChar(60)
+  contenido      String     @db.Text
+  calificacion   Int        @default(5) @db.TinyInt
+  resultado      String?    @db.VarChar(200)
+  proyecto_id    Int?
+  es_destacado   Boolean    @default(false)
+  es_aprobado    Boolean    @default(true)
+  creado_en      DateTime   @default(now()) @db.Timestamp(0)
+  proyectos      proyectos? @relation(fields: [proyecto_id], references: [id], onUpdate: NoAction, map: "fk_testimonio_proyecto")
+
+  @@index([proyecto_id], map: "fk_testimonio_proyecto")
+  @@index([es_destacado, es_aprobado], map: "idx_testimonio_destacado")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model tickets_soporte {
+  id                Int                       @id @default(autoincrement())
+  numero_ticket     String                    @unique(map: "uq_numero_ticket") @db.VarChar(20)
+  cliente_id        Int
+  proyecto_id       Int?
+  asunto            String                    @db.VarChar(200)
+  descripcion       String                    @db.Text
+  tipo              tickets_soporte_tipo      @default(consulta)
+  prioridad         tickets_soporte_prioridad @default(media)
+  estado            tickets_soporte_estado    @default(abierto)
+  admin_asignado_id Int?
+  resuelto_en       DateTime?                 @db.Timestamp(0)
+  creado_en         DateTime                  @default(now()) @db.Timestamp(0)
+  respuestas_ticket respuestas_ticket[]
+  administradores   administradores?          @relation(fields: [admin_asignado_id], references: [id], onUpdate: NoAction, map: "fk_ticket_admin")
+  clientes          clientes                  @relation(fields: [cliente_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "fk_ticket_cliente")
+  proyectos_cliente proyectos_cliente?        @relation(fields: [proyecto_id], references: [id], onUpdate: NoAction, map: "fk_ticket_proyecto")
+
+  @@index([admin_asignado_id], map: "fk_ticket_admin")
+  @@index([proyecto_id], map: "fk_ticket_proyecto")
+  @@index([cliente_id, estado], map: "idx_ticket_cliente")
+  @@index([prioridad, estado], map: "idx_ticket_prioridad")
+}
+
+enum intentos_login_tipo_usuario {
+  admin
+  cliente
+}
+
+enum recuperacion_contrasena_tipo_usuario {
+  admin
+  cliente
+}
+
+enum respuestas_ticket_autor_tipo {
+  admin
+  cliente
+}
+
+enum tecnologias_categoria {
+  frontend
+  backend
+  base_datos
+  devops
+  nube
+  herramientas
+  movil
+}
+
+enum configuracion_sitio_tipo {
+  texto
+  numero
+  booleano
+  json
+  imagen
+}
+
+enum registros_actividad_tipo_usuario {
+  admin
+  cliente
+  sistema
+}
+
+enum actualizaciones_proyecto_tipo {
+  avance
+  entrega_parcial
+  revision
+  incidencia
+  nota
+}
+
+enum administradores_rol {
+  super_admin
+  admin
+}
+
+enum tickets_soporte_tipo {
+  error
+  mejora
+  consulta
+  acceso
+  otro
+}
+
+enum proyectos_cliente_estado {
+  en_cotizacion
+  en_desarrollo
+  en_revision
+  entregado
+  pausado
+  cancelado
+}
+
+enum tickets_soporte_prioridad {
+  baja
+  media
+  alta
+  critica
+}
+
+enum mensajes_contacto_presupuesto_aprox {
+  menos_1M
+  M_5M        @map("1M_5M")
+  M_20M       @map("5M_20M")
+  mas_20M
+  sin_definir
+}
+
+enum tickets_soporte_estado {
+  abierto
+  en_proceso
+  en_espera_cliente
+  resuelto
+  cerrado
+}
+
+enum mensajes_contacto_estado {
+  nuevo
+  leido
+  respondido
+  archivado
+}
+
+enum entradas_blog_estado {
+  borrador
+  publicado
+  archivado
+}
+
+enum cotizaciones_estado {
+  recibida
+  en_revision
+  enviada
+  aprobada
+  rechazada
+  vencida
+}
